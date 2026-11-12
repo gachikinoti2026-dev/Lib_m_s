@@ -1,5 +1,15 @@
 from django.db import models
-from django.contrib.auth import get_user_model
+from django.conf import settings
 
-User = get_user_model()
-# Create your models here.
+
+class Profile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE
+    )
+    bio = models.TextField(blank=True)
+
+    def __str__(self):
+        return str(self.user)
+
+    
