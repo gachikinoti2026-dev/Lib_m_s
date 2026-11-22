@@ -4,7 +4,6 @@ from django.urls import include, path
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path("", include("user_app.urls")),
 ]    
 from django.contrib.auth.views import LoginView
 from django.urls import include, path
