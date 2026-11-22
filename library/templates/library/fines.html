@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Fines{% endblock %}
+{% block content %}
+<h1>Fines</h1>
+
+<div class="stats">
+  <div class="stat{% if outstanding %} danger{% endif %}"><b>KES {{ outstanding }}</b><span>Outstanding</span></div>
+  <div class="stat"><b>KES {{ collected }}</b><span>Collected</span></div>
+  <div class="stat{% if accruing %} accent{% endif %}"><b>KES {{ accruing }}</b><span>Building up on overdue loans</span></div>
+</div>
+
+<h2>Outstanding by member</h2>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>Member</th><th>Email</th><th>Unpaid loans</th><th>Total owed</th></tr></thead>
+    <tbody>
+    {% for r in by_member %}
+      <tr>
+        <td><strong>{{ r.member.get_full_name|default:r.member.username }}</strong> <span class="mono muted">{{ r.member.username }}</span></td>
+        <td>{{ r.member.email }}</td>
+        <td>{{ r.count }}</td>
+        <td><span class="badge danger">KES {{ r.total }}</span></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="muted center">Nobody owes anything right now.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>All fines</h2>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>Book</th><th>Member</th><th>Due</th><th>Returned</th><th>Days late</th><th>Fine</th><th></th></tr></thead>
+    <tbody>
+    {% for l in fined %}
+      <tr>
+        <td><strong>{{ l.book }}</strong></td>
+        <td>{{ l.member }}</td>
+        <td>{{ l.due_date|date:"j M Y" }}</td>
+        <td>{{ l.returned_at|date:"j M Y"|default:"Still out" }}</td>
+        <td>{{ l.overdue_days }}</td>
+        <td>KES {{ l.fine }}</td>
+        <td class="right">
+          {% if l.fine_paid_at %}<span class="badge ok">Paid {{ l.fine_paid_at|date:"j M" }}</span>
+          {% elif l.fine_unpaid %}<form method="post" action="{% url 'update_loan' l.id 'pay' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn small">Mark paid</button></form>
+          {% else %}<span class="badge pending">Payable on return</span>{% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7" class="muted center">No fines yet. Late returns are charged KES 20 per day.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
