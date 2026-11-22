@@ -14,7 +14,7 @@
   </div>
   <form method="get" class="search">
     <input type="hidden" name="show" value="{{ show }}">
-    <input type="search" name="q" value="{{ q }}" placeholder="Search title, author or ISBN" aria-label="Search stock">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search title, author, category or ISBN" aria-label="Search stock">
     <button class="btn">Search</button>
   </form>
 </div>
@@ -25,7 +25,7 @@
     <tbody>
     {% for b in books %}
       <tr>
-        <td><strong>{{ b.title }}</strong></td>
+        <td><strong>{{ b.title }}</strong>{% if b.category %}<div class="muted small">{{ b.category }}</div>{% endif %}</td>
         <td>{{ b.author }}</td>
         <td class="mono">{{ b.isbn }}</td>
         <td>{{ b.copies }}</td>

@@ -134,8 +134,10 @@ Loan period and fine amount are `LOAN_DAYS` and `FINE_PER_DAY` at the top of `li
 | `/books/` | Search and borrow | students |
 | `/loans/` | My loans, due dates, fines | students |
 | `/librarian/` | Dashboard: account requests, borrow requests, books on loan, unpaid fines | library admin |
-| `/librarian/stock/` | Stock: in stock / not available, add, edit, delete books | library admin |
-| `/admin/` | Site admin: members, announcements | superusers |
+| `/librarian/stock/` | Stock: in stock / not available, add, edit, delete books, search by category | library admin |
+| `/librarian/fines/` | Fines: outstanding total per member, full fines history, mark paid | library admin |
+| `/librarian/announcements/` | Post, hide and delete announcements shown on students' home page | library admin |
+| `/admin/` | Site admin: member accounts and everything else | superusers |
 
 ## 6. Troubleshooting
 

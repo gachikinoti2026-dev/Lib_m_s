@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.forms import ValidationError
 
-from .models import Book, Loan, Member
+from .models import Announcement, Book, Loan, Member
 
 
 class NoColon:
@@ -50,8 +50,9 @@ class RoleLoginForm(NoColon, AuthenticationForm):
 class BookForm(NoColon, forms.ModelForm):
     class Meta:
         model = Book
-        fields = ["title", "author", "isbn", "copies", "published_date", "description"]
+        fields = ["title", "author", "category", "isbn", "copies", "published_date", "description"]
         widgets = {
+            "category": forms.TextInput(attrs={"placeholder": "e.g. Algorithms, Networking, AI"}),
             "published_date": forms.DateInput(attrs={"type": "date"}),
             "description": forms.Textarea(attrs={"rows": 3}),
         }
@@ -63,3 +64,10 @@ class BookForm(NoColon, forms.ModelForm):
             if copies < out:
                 raise ValidationError(f"{out} copies are currently on loan; copies can't go below that.")
         return copies
+
+
+class AnnouncementForm(NoColon, forms.ModelForm):
+    class Meta:
+        model = Announcement
+        fields = ["title", "message"]
+        widgets = {"message": forms.Textarea(attrs={"rows": 3})}

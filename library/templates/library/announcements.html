@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Announcements{% endblock %}
+{% block content %}
+<h1>Announcements</h1>
+<p class="muted">Visible announcements appear on every student's home page, newest first.</p>
+
+<div class="cols">
+  <section class="card table-wrap">
+    <table>
+      <thead><tr><th>Announcement</th><th>Posted</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for a in announcements %}
+        <tr>
+          <td><strong>{{ a.title }}</strong><div class="muted small">{{ a.message|truncatewords:20 }}</div></td>
+          <td>{{ a.created_at|date:"j M Y" }}</td>
+          <td>{% if a.is_active %}<span class="badge ok">Visible</span>{% else %}<span class="badge">Hidden</span>{% endif %}</td>
+          <td class="right actions">
+            <form method="post" action="{% url 'announcement_action' a.id 'toggle' %}">{% csrf_token %}<button class="btn small ghost">{% if a.is_active %}Hide{% else %}Show{% endif %}</button></form>
+            <form method="post" action="{% url 'announcement_action' a.id 'delete' %}" onsubmit="return confirm('Delete this announcement?')">{% csrf_token %}<button class="btn small ghost danger">Delete</button></form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="muted center">No announcements yet. Post the first one with the form.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Post an announcement</h2>
+    <form method="post" class="form">
+      {% csrf_token %}
+      {{ form }}
+      <button class="btn wide">Post announcement</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

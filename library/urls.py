@@ -16,5 +16,8 @@ urlpatterns = [
     path("librarian/stock/<int:book_id>/edit/", views.book_form, name="book_edit"),
     path("librarian/stock/<int:book_id>/delete/", views.book_delete, name="book_delete"),
     path("librarian/members/<int:member_id>/<str:action>/", views.review_member, name="review_member"),
+    path("librarian/fines/", views.fines, name="fines"),
+    path("librarian/announcements/", views.announcements, name="announcements"),
+    path("librarian/announcements/<int:pk>/<str:action>/", views.announcement_action, name="announcement_action"),
     path("librarian/loans/<int:loan_id>/<str:action>/", views.update_loan, name="update_loan"),
 ]

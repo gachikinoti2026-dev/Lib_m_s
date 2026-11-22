@@ -107,6 +107,47 @@ class CirculationTest(TestCase):
         self.client.post(reverse("review_member", args=[pending.id, "reject"]))
         self.assertFalse(Member.objects.filter(username="S2").exists())
 
+    def test_librarian_extras(self):
+        from .models import Announcement
+        lib = Member.objects.create_user("lib", email="l@x.com", password="x", is_staff=True)
+        stu = Member.objects.create_user("S5", email="s5@x.com", password="x", is_approved=True)
+        self.client.force_login(lib)
+
+        # category is saved and searchable
+        self.client.post(reverse("book_add"), {"title": "AIMA", "author": "Russell", "category": "Artificial Intelligence",
+                                               "isbn": "9", "copies": 1})
+        self.assertContains(self.client.get(reverse("stock") + "?q=intelligence"), "AIMA")
+
+        # announcements: post, hide (students stop seeing it)
+        self.client.post(reverse("announcements"), {"title": "Exam hours", "message": "Open till 10pm"})
+        a = Announcement.objects.get()
+        self.client.post(reverse("announcement_action", args=[a.id, "toggle"]))
+        a.refresh_from_db()
+        self.assertFalse(a.is_active)
+
+        # fines page totals outstanding vs collected; paying from it returns to it
+        book = Book.objects.get(isbn="9")
+        for days, paid in ((2, False), (5, True)):
+            l = Loan.objects.create(book=book, member=stu)
+            l.approve()
+            Loan.objects.filter(pk=l.pk).update(due_date=timezone.localdate() - timedelta(days=days))
+            l.refresh_from_db()
+            l.mark_returned()
+            if paid:
+                l.pay_fine()
+        r = self.client.get(reverse("fines"))
+        self.assertEqual(r.context["outstanding"], 2 * FINE_PER_DAY)
+        self.assertEqual(r.context["collected"], 5 * FINE_PER_DAY)
+        unpaid = Loan.objects.get(fine_paid_at__isnull=True)
+        r = self.client.post(reverse("update_loan", args=[unpaid.id, "pay"]), {"next": reverse("fines")})
+        self.assertRedirects(r, reverse("fines"))
+        # an off-site "next" is ignored
+        r = self.client.post(reverse("update_loan", args=[unpaid.id, "pay"]), {"next": "https://evil.example"})
+        self.assertRedirects(r, reverse("dashboard"))
+
+        self.client.force_login(stu)
+        self.assertNotContains(self.client.get(reverse("home")), "Exam hours")
+
     def test_password_reset_uses_library_templates(self):
         r = self.client.get(reverse("password_reset"))
         self.assertTemplateUsed(r, "base.html")

@@ -207,7 +207,7 @@ td form { display: inline; margin: 0; }
 .small { font-size: .85rem; }
 .center { text-align: center; }
 .right { text-align: right; }
-.mono { font-family: var(--mono); font-size: .86rem; }
+.mono { font-family: var(--mono); font-size: .86rem; white-space: nowrap; }
 td.center.muted { padding: 36px 16px; }
 
 @media (max-width: 900px) {

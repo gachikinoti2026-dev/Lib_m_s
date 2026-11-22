@@ -24,6 +24,7 @@ class Member(AbstractUser):
 class Book(models.Model):
     title = models.CharField(max_length=200)
     author = models.CharField(max_length=150)
+    category = models.CharField(max_length=80, blank=True)
     isbn = models.CharField("ISBN", max_length=20, unique=True)
     description = models.TextField(blank=True)
     published_date = models.DateField(null=True, blank=True)

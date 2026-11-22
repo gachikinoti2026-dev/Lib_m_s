@@ -5,10 +5,12 @@ from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
 from django.db.models import Count, F, ProtectedError, Q
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import BookForm, RegistrationForm
+from .forms import AnnouncementForm, BookForm, RegistrationForm
 from .models import Announcement, Book, Loan, Member, unpaid_fines
 
 
@@ -33,6 +35,13 @@ def student_required(view):
 def with_availability(qs):
     return (qs.annotate(n_out=Count("loans", filter=Q(loans__status=Loan.BORROWED)))
               .annotate(n_available=F("copies") - F("n_out")))
+
+
+def search_books(qs, q):
+    if q:
+        qs = qs.filter(Q(title__icontains=q) | Q(author__icontains=q) | Q(isbn__icontains=q)
+                       | Q(category__icontains=q))
+    return qs
 
 
 def register(request):
@@ -63,9 +72,7 @@ def home(request):
 @student_required
 def books(request):
     q = request.GET.get("q", "").strip()
-    qs = with_availability(Book.objects.all())
-    if q:
-        qs = qs.filter(Q(title__icontains=q) | Q(author__icontains=q) | Q(isbn__icontains=q))
+    qs = search_books(with_availability(Book.objects.all()), q)
     requested = set(request.user.loans.filter(status__in=[Loan.PENDING, Loan.BORROWED])
                     .values_list("book_id", flat=True))
     return render(request, "library/books.html", {"books": qs, "q": q, "requested": requested})
@@ -129,9 +136,7 @@ def review_member(request, member_id, action):
 def stock(request):
     q = request.GET.get("q", "").strip()
     show = request.GET.get("show", "")
-    qs = with_availability(Book.objects.all())
-    if q:
-        qs = qs.filter(Q(title__icontains=q) | Q(author__icontains=q) | Q(isbn__icontains=q))
+    qs = search_books(with_availability(Book.objects.all()), q)
     if show == "in":
         qs = qs.filter(n_available__gt=0)
     elif show == "out":
@@ -186,4 +191,52 @@ def update_loan(request, loan_id, action):
             messages.success(request, f"Fine of KES {loan.fine:,} paid by {loan.member.username}.")
         else:
             messages.error(request, "That action isn't valid for this loan.")
+    back = request.POST.get("next")
+    if back and url_has_allowed_host_and_scheme(back, {request.get_host()}):
+        return redirect(back)
     return redirect("dashboard")
+
+
+@librarian_required
+def fines(request):
+    fined = [l for l in Loan.objects.filter(status__in=[Loan.BORROWED, Loan.RETURNED],
+                                            due_date__lt=timezone.localdate())
+             .select_related("book", "member").order_by("-due_date") if l.fine]
+    outstanding = {}
+    for l in fined:
+        if l.fine_unpaid:
+            row = outstanding.setdefault(l.member_id, {"member": l.member, "count": 0, "total": 0})
+            row["count"] += 1
+            row["total"] += l.fine
+    return render(request, "library/fines.html", {
+        "fined": fined,
+        "by_member": sorted(outstanding.values(), key=lambda r: -r["total"]),
+        "outstanding": sum(l.fine for l in fined if l.fine_unpaid),
+        "collected": sum(l.fine for l in fined if l.fine_paid_at),
+        "accruing": sum(l.fine for l in fined if l.status == Loan.BORROWED),
+    })
+
+
+@librarian_required
+def announcements(request):
+    form = AnnouncementForm(request.POST or None)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Announcement posted. Students see it on their home page.")
+        return redirect("announcements")
+    return render(request, "library/announcements.html",
+                  {"form": form, "announcements": Announcement.objects.all()})
+
+
+@librarian_required
+@require_POST
+def announcement_action(request, pk, action):
+    a = get_object_or_404(Announcement, pk=pk)
+    if action == "toggle":
+        a.is_active = not a.is_active
+        a.save()
+        messages.info(request, f"“{a}” is now {'visible to students' if a.is_active else 'hidden'}.")
+    elif action == "delete":
+        a.delete()
+        messages.info(request, f"“{a}” deleted.")
+    return redirect("announcements")
